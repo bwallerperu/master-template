@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-form-container" style="max-width: 900px; margin: 3rem auto; padding: 0 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; gap: 2rem;">
+        <div>
+            <h1 class="text-3xl font-bold" style="margin-bottom: 0.5rem;">Editar Lista: {{ checklist.title }}</h1>
+            <p style="color: var(--text-muted); font-size: 1rem;">Modifique los pasos o la configuración general de este procedimiento.</p>
+        </div>
+        <form action="{{ url_for('delete_checklist', id=checklist.id) }}" method="POST" onsubmit="return confirm('¿Está seguro de que desea eliminar esta lista? Esta acción no se puede deshacer.');">
+            <button type="submit" class="logout-pill-btn" style="border-radius: 0.75rem; padding: 0.75rem 1.25rem;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="margin-right: 0.5rem;"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                Eliminar Lista
+            </button>
+        </form>
+    </div>
+
+    <form action="{{ url_for('edit_checklist', id=checklist.id) }}" method="POST" class="card bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+        <div class="form-group mb-10" style="border-bottom: 1px solid var(--border-color); padding-bottom: 2rem;">
+            <label for="title" class="label-small" style="color: var(--primary-color);">Información General</label>
+            <div style="display: flex; gap: 1.5rem; align-items: flex-start;">
+                <div style="flex: 1;">
+                    <label class="label-small" style="font-size: 0.65rem; margin-bottom: 0.25rem;">Título del Procedimiento</label>
+                    <input type="text" id="title" name="title" required value="{{ checklist.title }}" placeholder="Ej: Título del procedimiento" style="font-weight: 600; font-size: 1.125rem;">
+                </div>
+                <div style="flex: 0 0 200px;">
+                    <label class="label-small" style="font-size: 0.65rem; margin-bottom: 0.25rem;">Icono del Proceso</label>
+                    <input type="hidden" id="icon-input" name="icon" value="{{ checklist.icon or 'clipboard' }}">
+                    <div id="icon-picker-trigger" class="btn btn-outline" style="width: 100%; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; cursor: pointer; background: white;">
+                        <div id="current-icon-display" style="display: flex; align-items: center; gap: 0.75rem;">
+                            <!-- Icon rendered by JS -->
+                        </div>
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Searchable Icon Picker Modal/Dropdown -->
+            <div id="icon-picker-popover" style="display: none; position: absolute; z-index: 100; margin-top: 0.5rem; background: white; border: 1px solid var(--border-color); border-radius: 1rem; box-shadow: var(--shadow-xl); width: 320px; padding: 1rem;">
+                <div style="margin-bottom: 1rem;">
+                    <input type="text" id="icon-search" placeholder="Buscar icono..." style="height: 38px; font-size: 0.875rem; padding: 0 1rem;">
+                </div>
+                <div id="icon-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; max-height: 240px; overflow-y: auto; padding-right: 0.5rem;">
+                    <!-- Icons rendered by JS -->
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group mb-10" style="border-bottom: 1px solid var(--border-color); padding-bottom: 2rem; margin-top: 2rem;">
+            <label class="label-small" style="color: var(--primary-color);">Publicación y Asignación</label>
+            <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 250px;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <input type="checkbox" id="is_public" name="is_public" {% if checklist.is_public %}checked{% endif %} style="width: 1.25rem; height: 1.25rem; cursor: pointer;">
+                        <div>
+                            <label for="is_public" style="font-weight: 700; cursor: pointer;">Lista Pública</label>
+                            <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">Visible para todos los usuarios aprobados.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="flex: 2; min-width: 300px;">
+                    <label class="label-small" style="font-size: 0.65rem; margin-bottom: 0.5rem;">Asignar a Usuarios Específicos</label>
+                    <div style="max-height: 160px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 0.75rem; padding: 1rem; background: #fafafa;">
+                        {% for user in users %}
+                        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                            <input type="checkbox" id="user_{{ loop.index }}" name="assigned_to" value="{{ user }}" 
+                                   {% if user in checklist.get('assigned_to', []) %}checked{% endif %}
+                                   style="width: 1rem; height: 1rem; cursor: pointer;">
+                            <label for="user_{{ loop.index }}" style="font-size: 0.875rem; cursor: pointer;">{{ user }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Deje vacío si la lista es pública. Si no es pública, solo los usuarios seleccionados podrán verla.</p>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3 class="label-small" style="margin: 0;">Pasos del Procedimiento</h3>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Modifique las descripciones o el orden de los pasos.</span>
+        </div>
+
+        <div id="steps-container" class="space-y-4 mb-8">
+            {% for step in checklist.steps %}
+            <div class="step-item horizontal-step">
+                <div class="step-number">{{ loop.index }}</div>
+                <div class="step-desc-wrapper">
+                    <input type="text" name="step_description" value="{{ step.description }}" required placeholder="Descripción del paso">
+                </div>
+                <div class="step-type-wrapper">
+                    <select name="step_type">
+                        <option value="boolean" {% if step.type == 'boolean' %}selected{% endif %}>Sí / No</option>
+                        <option value="numeric" {% if step.type == 'numeric' %}selected{% endif %}>Numérico</option>
+                        <option value="datetime" {% if step.type == 'datetime' %}selected{% endif %}>Fecha y Hora</option>
+                        <option value="text" {% if step.type == 'text' %}selected{% endif %}>Texto Libre</option>
+                    </select>
+                </div>
+                <button type="button" class="btn-step-remove" onclick="removeStep(this)" title="Eliminar paso">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-footer" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); margin-top: 3rem; padding-top: 2rem;">
+            <button type="button" class="btn btn-outline" onclick="addStep()" style="border-style: dashed; background: #f8fafc; min-width: 180px;">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="margin-right: 0.5rem;"><path d="M12 5v14M5 12h14"></path></svg>
+                Añadir Otro Paso
+            </button>
+            
+            <div style="display: flex; gap: 1rem;">
+                <a href="{{ url_for('catalog') }}" class="btn btn-outline" style="min-width: 140px; border-color: transparent;">Cancelar</a>
+                <button type="submit" id="submit-btn" class="btn btn-primary" style="min-width: 200px;">
+                    Guardar Cambios
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .horizontal-step {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: #fafafa;
+        border: 1px solid #f1f5f9;
+        border-radius: 0.75rem;
+        transition: all 0.2s;
+    }
+    .horizontal-step:hover { background: #f8fafc; border-color: #e2e8f0; }
+
+    .step-number {
+        width: 28px;
+        height: 28px;
+        background: var(--primary-color);
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 800;
+        flex-shrink: 0;
+    }
+
+    .step-desc-wrapper { flex: 1; }
+    .step-type-wrapper { flex: 0 0 180px; }
+
+    .btn-step-remove {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        padding: 0.5rem;
+        border-radius: 0.375rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+    .btn-step-remove:hover { background: #fee2e2; color: #ef4444; }
+
+    .label-small { display: block; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; font-size: 0.75rem; margin-bottom: 0.5rem; }
+</style>
+
+<script src="{{ url_for('static', filename='icons.js') }}"></script>
+<script>
+    function renderIconGrid(searchTerm = '') {
+        const grid = document.getElementById('icon-grid');
+        grid.innerHTML = '';
+        Object.keys(iconRegistry).forEach(key => {
+            if (key.includes(searchTerm.toLowerCase())) {
+                const div = document.createElement('div');
+                div.className = 'icon-grid-item';
+                div.innerHTML = iconRegistry[key];
+                div.title = key;
+                div.onclick = () => selectIcon(key);
+                div.style.cssText = 'padding: 0.75rem; border-radius: 0.5rem; border: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;';
+                div.onmouseover = () => { div.style.background = '#eff6ff'; div.style.borderColor = 'var(--primary-color)'; div.style.color = 'var(--primary-color)'; };
+                div.onmouseout = () => { div.style.background = 'transparent'; div.style.borderColor = '#f1f5f9'; div.style.color = 'inherit'; };
+                grid.appendChild(div);
+            }
+        });
+    }
+
+    function selectIcon(key) {
+        document.getElementById('icon-input').value = key;
+        const iconHtml = iconRegistry[key] || iconRegistry['clipboard'];
+        document.getElementById('current-icon-display').innerHTML = `${iconHtml} <span style="font-weight: 600; font-size: 0.875rem;">${key}</span>`;
+        document.getElementById('icon-picker-popover').style.display = 'none';
+    }
+
+    // Toggle popover
+    document.getElementById('icon-picker-trigger').onclick = (e) => {
+        e.stopPropagation();
+        const popover = document.getElementById('icon-picker-popover');
+        popover.style.display = popover.style.display === 'none' ? 'block' : 'none';
+    };
+
+    // Close popover on outside click
+    document.addEventListener('click', () => {
+        document.getElementById('icon-picker-popover').style.display = 'none';
+    });
+    document.getElementById('icon-picker-popover').onclick = (e) => e.stopPropagation();
+
+    // Search icons
+    document.getElementById('icon-search').oninput = (e) => {
+        renderIconGrid(e.target.value);
+    };
+
+    function addStep() {
+        const container = document.getElementById('steps-container');
+        const stepNum = container.children.length + 1;
+        const stepDiv = document.createElement('div');
+        stepDiv.className = 'step-item horizontal-step';
+        stepDiv.innerHTML = `
+            <div class="step-number">${stepNum}</div>
+            <div class="step-desc-wrapper">
+                <input type="text" name="step_description" placeholder="Descripción del paso" required>
+            </div>
+            <div class="step-type-wrapper">
+                <select name="step_type">
+                    <option value="boolean">Sí / No</option>
+                    <option value="numeric">Numérico</option>
+                    <option value="datetime">Fecha y Hora</option>
+                    <option value="text">Texto Libre</option>
+                </select>
+            </div>
+            <button type="button" class="btn-step-remove" onclick="removeStep(this)" title="Eliminar paso">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        `;
+        container.appendChild(stepDiv);
+        updateStepNumbers();
+    }
+
+    function removeStep(btn) {
+        const container = document.getElementById('steps-container');
+        if (container.children.length > 1) {
+            btn.closest('.horizontal-step').remove();
+            updateStepNumbers();
+        } else {
+            alert("Su checklist debe tener al menos un paso operativo.");
+        }
+    }
+
+    function updateStepNumbers() {
+        const steps = document.querySelectorAll('.step-number');
+        steps.forEach((div, index) => {
+            div.textContent = index + 1;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        renderIconGrid();
+        const currentIcon = document.getElementById('icon-input').value;
+        selectIcon(currentIcon);
+        
+        // Form submission safety
+        const form = document.querySelector('form[action*="edit_checklist"]');
+        const submitBtn = document.getElementById('submit-btn');
+        if (form && submitBtn) {
+            form.addEventListener('submit', () => {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `
+                    <svg width="20" height="20" viewBox="0 0 24 24" style="margin-right:0.5rem; animation: spin 2s linear infinite;">
+                        <path d="M12 2v4m4.242-1.242l-2.828 2.828m4.586 1.414H18m2.828 4.242l-2.828-2.828m-1.414 4.586V18m-4.242 2.828l2.828-2.828m-4.586-1.414H6m-2.828-4.242l2.828 2.828m1.414-4.586V6m4.242-2.828L9.172 6" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+                    </svg>
+                    Guardando...
+                `;
+            });
+        }
+    });
+</script>
+
+<style>
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+</style>
+{% endblock %}

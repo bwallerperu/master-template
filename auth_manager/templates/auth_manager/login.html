@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="card auth-card shadow-lg">
+        <!-- Logo inside the login pane -->
+        <div style="display: flex; justify-content: center; margin-bottom: 2rem;">
+            <img src="{{ url_for('static', filename='logo.png') }}" 
+                 onerror="this.style.display='none';" 
+                 alt="{{ company_config.name or 'Logo' }}" 
+                 style="max-height: 80px; width: auto; object-fit: contain;">
+        </div>
+
+        <h1 class="auth-title">Bienvenido a Check-List Pro</h1>
+        <p class="auth-subtitle">Inicie sesión para gestionar sus listas</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              {% if message != "Please log in to access this page." %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+            <div class="form-group">
+                <label for="email">Correo Electrónico</label>
+                <input type="email" id="email" name="email" required placeholder="nombre@ejemplo.com" class="input-field">
+            </div>
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <label for="password" style="margin-bottom: 0;">Contraseña</label>
+                    <a href="{{ url_for('auth.forgot_password') }}" style="font-size: 0.8125rem; font-weight: 600; color: var(--primary-color); text-decoration: none;">¿Olvidó su contraseña?</a>
+                </div>
+                <input type="password" id="password" name="password" required placeholder="••••••••" class="input-field">
+            </div>
+            <button type="submit" class="btn btn-primary w-full" style="margin-top: 1rem;">Iniciar Sesión</button>
+        </form>
+
+        <p class="auth-footer">
+            ¿No tiene una cuenta? <a href="{{ url_for('auth.register') }}">Regístrese ahora</a>
+        </p>
+    </div>
+</div>
+
+<style>
+    .auth-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 4rem 1rem;
+        min-height: calc(100vh - 200px);
+    }
+    header .site-logo {
+        display: none !important;
+    }
+    header .logo-text {
+        font-size: 1.5rem;
+    }
+    .auth-card {
+        max-width: 440px;
+        width: 100%;
+        padding: 3rem;
+        background: #ffffff;
+        border-radius: 1rem;
+    }
+    .auth-title { 
+        font-size: 1.875rem; 
+        font-weight: 800; 
+        text-align: center; 
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.025em;
+    }
+    .auth-subtitle { 
+        color: var(--text-muted); 
+        text-align: center; 
+        margin-bottom: 2.5rem;
+        font-size: 1rem;
+    }
+    .w-full { width: 100%; }
+    .auth-divider {
+        margin: 2rem 0;
+        text-align: center;
+        position: relative;
+    }
+    .auth-divider::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: var(--border-color);
+    }
+    .auth-divider span {
+        position: relative;
+        background: #ffffff;
+        padding: 0 1rem;
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    .btn-google {
+        background: #ffffff;
+        color: #1e293b;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        font-weight: 600;
+        transition: background-color 0.2s;
+    }
+    .btn-google:hover {
+        background-color: #f8fafc;
+        border-color: #cbd5e1;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .btn-google img { 
+        width: 20px; 
+        height: 20px; 
+    }
+    .auth-footer { 
+        margin-top: 2rem; 
+        text-align: center; 
+        font-size: 0.9375rem; 
+        color: var(--text-muted);
+    }
+    .auth-footer a {
+        color: var(--primary-color);
+        text-decoration: none;
+        font-weight: 600;
+    }
+    .auth-footer a:hover {
+        text-decoration: underline;
+    }
+    .auth-form .form-group { margin-bottom: 1.25rem; }
+</style>
+{% endblock %}

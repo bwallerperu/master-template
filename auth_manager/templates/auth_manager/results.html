@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Resultados de Checklists - {{ company_config.name or 'Gestor de Listas' }}{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-header" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2.5rem; gap: 2rem; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 320px;">
+            <h1 class="text-4xl font-extrabold" style="margin: 0; letter-spacing: -0.025em;">Resultados de Checklists</h1>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1rem;">
+            <p style="color: var(--text-muted); font-size: 0.9375rem; font-weight: 500; margin: 0; text-align: right; line-height: 1.4;">
+                Monitorea todas las ejecuciones de <br> procedimientos operativos.
+            </p>
+            <div style="display: flex; gap: 1rem; align-items: center; margin-top: 0.5rem;">
+                <!-- Search -->
+                <div class="search-wrapper" style="position: relative;">
+                    <input type="text" id="results-search" placeholder="Buscar por título o usuario..." style="padding-left: 2.75rem; width: 300px;">
+                    <svg style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+
+                <!-- Type Filter -->
+                <select id="filter-type" style="width: 200px; padding: 0 1rem; appearance: none; background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233b82f6%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C/polyline%3E%3C/svg%3E'); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1rem;">
+                    <option value="">Todos los Checklists</option>
+                    {% for title in unique_titles %}
+                        <option value="{{ title }}">{{ title }}</option>
+                    {% endfor %}
+                </select>
+
+                <!-- User Filter -->
+                <select id="filter-user" style="width: 180px; padding: 0 1rem; appearance: none; background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%233b82f6%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C/polyline%3E%3C/svg%3E'); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1rem;">
+                    <option value="">Todos los Usuarios</option>
+                    {% for user in unique_users %}
+                        <option value="{{ user }}">{{ user }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card" style="padding: 0; overflow: hidden; border-radius: 1rem;">
+        <table class="user-table" id="results-table">
+            <thead>
+                <tr>
+                    <th style="padding-left: 2rem; cursor: pointer; user-select: none;" onclick="sortTable(0)">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            Checklist <span class="sort-indicator" id="sort-0">↕</span>
+                        </div>
+                    </th>
+                    <th style="cursor: pointer; user-select: none;" onclick="sortTable(1)">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            Completado por <span class="sort-indicator" id="sort-1">↕</span>
+                        </div>
+                    </th>
+                    <th style="cursor: pointer; user-select: none;" onclick="sortTable(2)">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            Fecha <span class="sort-indicator" id="sort-2">↕</span>
+                        </div>
+                    </th>
+                    <th style="cursor: pointer; user-select: none;" onclick="sortTable(3)">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            Hora <span class="sort-indicator" id="sort-3">↕</span>
+                        </div>
+                    </th>
+                    <th style="text-align: right; padding-right: 2rem;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for result in results %}
+                <tr class="result-row" 
+                    data-title="{{ result.checklist_snapshot.title.lower() }}" 
+                    data-user="{{ result.deployed_by.lower() }}"
+                    data-url="{{ url_for('admin.view_result', result_id=result.id) }}"
+                    style="cursor: pointer; transition: background 0.2s;">
+                    <td style="padding-left: 2rem;">
+                        <div style="display: flex; align-items: center; gap: 0.875rem;">
+                            <div style="width: 32px; height: 32px; background: #eff6ff; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; color: var(--primary-color); flex-shrink: 0;">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            </div>
+                            <span style="font-weight: 700; color: #0f172a;">{{ result.checklist_snapshot.title }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge badge-user">{{ result.deployed_by }}</span>
+                    </td>
+                    <td data-sort="{{ result.deployed_at.isoformat() if result.deployed_at else '' }}">
+                        {{ result.deployed_at.strftime('%Y-%m-%d') if result.deployed_at else 'N/A' }}
+                    </td>
+                    <td>{{ result.deployed_at.strftime('%H:%M:%S') if result.deployed_at else 'N/A' }}</td>
+                    <td style="text-align: right; padding-right: 2rem;" onclick="event.stopPropagation();">
+                        <div style="display: flex; justify-content: flex-end; align-items: center;">
+                            <a href="{{ url_for('admin.view_result', result_id=result.id) }}" class="gear-link" title="Ver detalle del resultado">
+                                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+                        No se han encontrado resultados de checklists.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .result-row:hover {
+        background-color: #f8fafc;
+    }
+    .result-row:hover .badge-user {
+        background-color: var(--primary-color);
+        color: white;
+    }
+    .sort-indicator {
+        font-family: inherit;
+        font-size: 0.875rem;
+        color: #94a3b8;
+        transition: color 0.2s;
+    }
+    th:hover .sort-indicator {
+        color: var(--primary-color);
+    }
+    .gear-link { color: #94a3b8; transition: all 0.2s; display: flex; align-items: center; }
+    .gear-link:hover { color: var(--primary-color); transform: rotate(45deg); }
+</style>
+
+<script>
+    let currentSort = -1;
+    let currentDir = 1; // 1 for asc, -1 for desc
+
+    function sortTable(columnIndex) {
+        const table = document.getElementById("results-table");
+        const tbody = table.tBodies[0];
+        const rows = Array.from(tbody.rows);
+        
+        if (currentSort === columnIndex) {
+            currentDir *= -1;
+        } else {
+            currentSort = columnIndex;
+            currentDir = 1;
+        }
+
+        // Update UI Indicators
+        for (let i = 0; i < 4; i++) {
+            const indicator = document.getElementById(`sort-${i}`);
+            if (i === columnIndex) {
+                indicator.innerText = currentDir === 1 ? '↑' : '↓';
+                indicator.style.color = 'var(--primary-color)';
+            } else {
+                indicator.innerText = '↕';
+                indicator.style.color = '#94a3b8';
+            }
+        }
+
+        rows.sort((a, b) => {
+            let cellA = a.cells[columnIndex].innerText.trim();
+            let cellB = b.cells[columnIndex].innerText.trim();
+
+            if (columnIndex === 2) {
+                cellA = a.cells[columnIndex].getAttribute('data-sort') || cellA;
+                cellB = b.cells[columnIndex].getAttribute('data-sort') || cellB;
+            }
+
+            return currentDir * cellA.localeCompare(cellB, undefined, { numeric: true, sensitivity: 'base' });
+        });
+
+        rows.forEach(row => tbody.appendChild(row));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Row Navigation
+        document.querySelectorAll('.result-row').forEach(row => {
+            row.addEventListener('click', function() {
+                const url = this.getAttribute('data-url');
+                if (url) window.location.href = url;
+            });
+        });
+
+        const searchInput = document.getElementById('results-search');
+        const filterType = document.getElementById('filter-type');
+        const filterUser = document.getElementById('filter-user');
+        const rows = document.querySelectorAll('.result-row');
+
+        function filterTable() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const typeTerm = filterType.value.toLowerCase();
+            const userTerm = filterUser.value.toLowerCase();
+
+            rows.forEach(row => {
+                const title = row.getAttribute('data-title');
+                const user = row.getAttribute('data-user');
+                
+                const matchesSearch = title.includes(searchTerm) || user.includes(searchTerm);
+                const matchesType = !typeTerm || title === typeTerm;
+                const matchesUser = !userTerm || user === userTerm;
+
+                if (matchesSearch && matchesType && matchesUser) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        searchInput.addEventListener('input', filterTable);
+        filterType.addEventListener('change', filterTable);
+        filterUser.addEventListener('change', filterTable);
+    });
+</script>
+{% endblock %}

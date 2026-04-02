@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}{{ error_title or 'Error' }} - {{ company_config.name or 'Gestor de Listas' }}{% endblock %}
+
+{% block content %}
+<div class="error-container" style="max-width: 600px; margin: 4rem auto; text-align: center; padding: 4rem 2rem; border-radius: 1.5rem; background: #fff; border: 1.5px solid #e2e8f0; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);">
+    <div class="error-icon" style="width: 84px; height: 84px; background: #fee2e2; color: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 2rem; border: 4px solid #fff; box-shadow: 0 0 0 4px #fee2e2;">
+        <svg width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+    </div>
+    
+    <h1 style="font-size: 2.25rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; letter-spacing: -0.05em; line-height: 1.1;">
+        {{ error_title or 'Ha ocurrido un error' }}
+    </h1>
+    
+    <p style="font-size: 1.125rem; color: #64748b; line-height: 1.6; margin-bottom: 3rem; max-width: 440px; margin-left: auto; margin-right: auto;">
+        {{ error_message or 'Lo sentimos, el sistema ha experimentado un problema inesperado.' }}
+    </p>
+
+    <div style="display: flex; flex-direction: column; gap: 1.25rem; align-items: center;">
+        <button onclick="window.location.reload();" class="btn btn-primary" style="width: 100%; max-width: 320px; padding: 1rem 2rem; font-weight: 800; font-size: 1.0625rem; border-radius: 1rem; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.75rem;">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="transform: rotate(-45deg);">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Intentar de Nuevo
+        </button>
+        
+        <a href="{{ url_for('catalog') }}" class="back-link" style="color: var(--primary-color); font-weight: 700; text-decoration: none; font-size: 0.9375rem; transition: all 0.2s; padding: 0.5rem 1rem; border-radius: 0.5rem;">
+            Volver al Inicio
+        </a>
+    </div>
+</div>
+
+<style>
+    body { background-color: #f8fafc !important; }
+    
+    .back-link:hover {
+        background: #eff6ff;
+        color: #1e40af;
+    }
+
+    /* Pulse animation for the error icon background */
+    @keyframes pulse-red {
+        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.2); }
+        70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .error-icon {
+        animation: pulse-red 2s infinite;
+    }
+</style>
+{% endblock %}
